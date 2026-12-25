@@ -346,10 +346,9 @@ const DEERPIC=`<g fill="#a5642f"><path d="M22 60q-8-4-6-14 6 2 10 8z"/><rect x="
 /* night scene: moon, stars, a village and firs */
 {
  const fir=(x,b,h)=>{const w=h*.24;let d=`M${x} ${b-h}`;for(let i=1;i<5;i++)d+=`L${x+w*i/4} ${b-h+h*i*.23}L${x+w*i/8} ${b-h+h*i*.23-h*.02}`;d+=`L${x} ${b}`;for(let i=4;i;i--)d+=`L${x-w*i/8} ${b-h+h*i*.23-h*.02}L${x-w*i/4} ${b-h+h*i*.23}`;return d+'Z'};
- /* each building stands in its own snowbank, with its light spilling onto the snow */
- const bank=(x,y,s,w=1)=>`<g transform="translate(${x} ${y}) scale(${s})" pointer-events="none"><ellipse cx="66" cy="103" rx="${78*w}" ry="9" fill="#0b2f27" opacity=".35"/><path d="M${-175*w} 330C${-120*w} 200 ${-70*w} 112 -16 104Q-2 92 14 99T40 101T70 102T96 98T126 105C${112+70*w} 112 ${112+125*w} 200 ${112+175*w} 330z" fill="url(#bank)"/><path d="M-16 104Q-2 92 14 99T40 101T70 102T96 98T126 105" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/></g>`;
- const spill=(x,y,s,cx)=>`<g transform="translate(${x} ${y}) scale(${s})" pointer-events="none"><path d="M${cx-11} 101h22l17 34q-28 8-56 0z" fill="#ffd993" opacity=".5"/><path d="M${cx-9} 112q9 3 18 0M${cx-13} 122q13 4 26 0" stroke="#9fbdb6" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".8"/></g>`;
- const place=(go,name,x,y,s,art,door=56)=>`<g class="bld" data-b="${go}"><g class="house" data-go="${go}" role="button" tabindex="0" aria-label="Visit the ${name.toLowerCase()}" ><ellipse cx="56" cy="96" rx="110" ry="36" fill="url(#warm)"/>${art}</g>`+bank(0,0,1)+spill(0,0,1,door)+'</g>';
+ /* a sliver of the hill's own snow, so no gap shows where the slope drops away */
+ const tuck='<path d="M-34 132Q-8 102 14 101H98Q120 102 146 132z" fill="#e2eeee" pointer-events="none"/>';
+ const place=(go,name,x,y,s,art)=>`<g class="bld" data-b="${go}"><g class="house" data-go="${go}" role="button" tabindex="0" aria-label="Visit the ${name.toLowerCase()}" ><ellipse cx="56" cy="96" rx="110" ry="36" fill="url(#warm)"/>${art}</g>`+tuck+'</g>';
  const board=(y,name,c='#7a4a2b')=>`<rect x="-8" y="${y}" width="128" height="29" rx="5" fill="${c}" stroke="#3a2119" stroke-width="2"/><rect x="-4" y="${y+4}" width="120" height="21" rx="3" fill="none" stroke="#ffe3a6" stroke-width="1" opacity=".55"/><text x="56" y="${y+21}" text-anchor="middle" font-family="Rosarivo,Georgia,serif" font-size="20" fill="#ffe3a6">${name}</text>`;
  const roof=`<path d="M56-50L120 2q3 8-6 8H-2q-9 0-6-8z" fill="#4a2a1e"/><path d="M56-58Q92-32 122-4 128 8 118 9 110 12 106 5 100 15 91 8 84 17 76 8 68 14 62 7 54 16 46 8 38 14 31 7 23 16 15 8 8 14 3 6-2 12-8 8-15 5-9-4 20-32 56-58z" fill="#f3f8f5"/><path d="M56-58Q92-32 122-4 128 8 118 9L56-30z" fill="#cfe0dd" opacity=".8"/>`;
  const lit=(x,y,w,h)=>`<rect x="${x-2.5}" y="${y-2.5}" width="${w+5}" height="${h+5}" rx="3" fill="#fff1d6"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffcf73"/><path d="M${x} ${y+h}L${x+w} ${y}v${h}z" fill="#ffb84a" opacity=".45"/>`;
@@ -375,7 +374,7 @@ const DEERPIC=`<g fill="#a5642f"><path d="M22 60q-8-4-6-14 6 2 10 8z"/><rect x="
  s+='<circle cx="490" cy="190" r="170" fill="url(#moon)"/><circle cx="490" cy="190" r="50" fill="#fdf0cd"/><circle cx="474" cy="176" r="10" fill="#eddcae"/><circle cx="506" cy="204" r="14" fill="#eddcae"/><circle cx="500" cy="166" r="6" fill="#eddcae"/>';
  const ridge=[['#25614f',760,30,120,240],['#1a5143',800,24,170,300]].map(([col,b,n,lo,hi])=>{let d='';for(let i=0;i<n;i++)d+=fir((i+R())*1600/n,b+40,rr(lo,hi));return`<path d="${d}M0 ${b}H1600V1000H0Z" fill="${col}"/>`});
  s+=ridge[0]+ridge[1]+'<ellipse cx="800" cy="640" rx="620" ry="330" fill="url(#warm)" opacity=".6"/>';
- s+='<path d="M0 745Q300 660 640 720T1200 700T1600 730V900H0z" fill="#b9d3cb"/>'+bakery(0,0,1)+(innerWidth<941?'':post(0,0,1))+photobooth(0,0,1)+`<g class="house" data-go="run" role="button" tabindex="0" aria-label="Play Reindeer Run" transform="translate(1330 638) scale(.7)"><rect width="120" height="108" fill="#fff0"/>${DEERPIC}</g>`+bank(1330,638,.7,.55);
+ s+='<path d="M0 745Q300 660 640 720T1200 700T1600 730V900H0z" fill="#b9d3cb"/>'+bakery(0,0,1)+(innerWidth<941?'':post(0,0,1))+photobooth(0,0,1)+`<g class="house" data-go="run" role="button" tabindex="0" aria-label="Play Reindeer Run" transform="translate(1330 638) scale(.7)"><rect width="120" height="108" fill="#fff0"/>${DEERPIC}</g>`;
  let d='';for(const x of(innerWidth<941?[]:[20,95,170,1440,1530,1600]))d+=fir(x,770,rr(170,270));s+=`<path d="${d}" fill="#123e33"/>`;
  $('scene').innerHTML=`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">${s}</svg>`;
  // fir garland with coloured bulbs, hung along the top
@@ -397,7 +396,7 @@ function settleVillage(){
  for(const g of document.querySelectorAll('.bld')){const b=g.dataset.b;let k,x;
   if(wide){const roomy=ux(panel)>1300,kb=roomy?1.12:.95,kp=roomy?.9:.8,bx=Math.min(1133,ux(panel)-6-126*kb);k=b==='post'?kp:b==='booth'?kb:1;x=b==='bakery'?ux(tray)+20:b==='booth'?bx:bx-15*kb-7-120*kp}
   else{k=Math.min(1.05,Math.max(82,W*.19)/(130*S));x=b==='bakery'?ux(0)+13*k:ux(W)-130*k}
-  const L=W/2+(x-10-800)*S,Rr=W/2+(x+125*k-800)*S,y=Math.min(uy(Math.min(top(L),top(Rr),top((L+Rr)/2)))+(wide?-14:4),wide?704:880);
+  const L=W/2+(x-10-800)*S,Rr=W/2+(x+125*k-800)*S,t=[top(L),top(Rr),top((L+Rr)/2)],y=uy((Math.max(...t)+Math.min(...t))/2)+5;
   g.setAttribute('transform',`translate(${x.toFixed(1)} ${(y-104*k).toFixed(1)}) scale(${k.toFixed(3)})`)}
 }
 {const o=new ResizeObserver(settleVillage);o.observe(document.querySelector('.hero'));addEventListener('resize',settleVillage);document.fonts?.ready.then(settleVillage)}
