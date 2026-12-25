@@ -72,6 +72,7 @@ body{padding-bottom:86px}
 }
 </style>
 <div class="scene" id="scene"></div>
+<canvas id="fw" aria-hidden="true"></canvas><div id="nyb" role="status" hidden></div>
 <div id="garland" aria-hidden="true"></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 
@@ -86,7 +87,7 @@ body{padding-bottom:86px}
   <aside class="side">
     <h2>Friends here</h2>
     <ul id="friends"></ul>
-    <p id="ny"></p>
+    <button id="ny" type="button" title="Tap for fireworks"></button>
     <p class="latest" id="latest" aria-live="polite"></p>
     <button class="btn" id="wrapbtn">Wrap a gift</button>
     <button class="quiet" id="rename">Change name</button>
@@ -250,6 +251,14 @@ h1{font-size:33px}.intro{font-size:15px;line-height:1.3;margin-top:2px}
 .lid{position:absolute;right:10px;bottom:calc(100% + 5px);margin:0;cursor:auto}.closed .lid{margin:0}.lid h2,.grip{display:none}.shut{min-height:36px;padding:2px 14px;border-radius:9px 9px 0 0;box-shadow:0 0 0 2px #4c2b17}.shut::before{content:"";position:absolute;inset:-8px -8px 0}
 .tray.closed{padding:0;border-width:0;height:0;box-shadow:none}.closed .lid{bottom:max(8px,env(safe-area-inset-bottom))}.closed .shut{border-radius:9px;min-height:44px}
 }
+
+/* ---- New Year ---- */
+#fw{position:absolute;inset:0 0 auto;width:100%;pointer-events:none}
+.side #ny{display:block;padding:4px 0;border:0;background:none;min-height:44px;margin:0 0 6px;text-align:start;font-variant-numeric:tabular-nums}#ny:hover{text-decoration:underline;text-underline-offset:4px}
+#nyb{position:fixed;left:0;right:0;top:30svh;z-index:25;pointer-events:none;text-align:center;font-family:var(--serif);color:#ffe3a6;text-shadow:0 0 40px #ffb84a,0 4px 24px #021a13,0 0 6px #021a13;line-height:1.05;padding:0 16px;text-wrap:balance}
+#nyb.num{font-size:min(38vh,44vw);top:18svh;animation:numin .9s ease-out}#nyb.year{font-size:clamp(42px,5.8vw,104px);animation:yearin 14s ease-out both}
+@keyframes numin{from{scale:1.7;opacity:0}30%{scale:1;opacity:1}to{opacity:.75}}@keyframes yearin{0%{scale:.5;opacity:0}5%{scale:1.05;opacity:1}8%{scale:1}88%{opacity:1}100%{opacity:0}}
+@media(max-width:940px){.side #ny{display:none}.soon .side #ny{display:block;margin:0;text-align:center}}
 </style>
 <section class="ground"><div class="wrap">
   <div class="ghead" id="ghead"><p id="gline"></p></div>
@@ -266,6 +275,7 @@ h1{font-size:33px}.intro{font-size:15px;line-height:1.3;margin-top:2px}
     <div><dt>Visit the village</dt><dd>Make a photo strip in the photo booth or ice a cookie in the bakery, then hang it on the tree.</dd></div>
     <div><dt>Open your gift</dt><dd>Find the box with your name on it at the foot of the tree and tap it.</dd></div>
     <div><dt>Build a snowman</dt><dd>Drag across the snow behind the tree to roll a ball. The further it rolls, the bigger it gets. Drop one ball on another and the snowman finishes itself.</dd></div>
+    <div><dt>See in the New Year</dt><dd>Stay till midnight for fireworks. Tap the countdown to set a few off early.</dd></div>
     <div><dt>Change the look</dt><dd>Press Dress the tree for a new topper, colour or skirt. Tap the topper to change the lights.</dd></div>
   </dl></section>
 </div></footer>
@@ -839,7 +849,39 @@ $('rskip').onclick=()=>run?.win();$('rund').addEventListener('close',()=>{if(run
 /* ---------- the village: houses you can visit ---------- */
 const GO={booth:openBooth,bakery:openBakery,post:()=>openWrap('letter'),run:()=>play(),style:()=>$('styled').showModal()};
 for(const b of document.querySelectorAll('[data-go]')){const go=()=>{if(!me&&b.dataset.go!=='run')return ask();GO[b.dataset.go]()};b.addEventListener('click',go);if(b.tagName!=='BUTTON')b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})}
-{const tick=()=>{const n=new Date(),y=n.getMonth()===0&&n.getDate()<8?n.getFullYear():n.getFullYear()+1,d=Math.ceil((new Date(y,0,1)-n)/864e5);$('ny').textContent=d<=0?`Happy ${y}!`:d===1?`${y} starts tomorrow`:d<=31?`${d} days until ${y}`:''};tick();setInterval(tick,60000)}
+/* ---------- New Year: countdown and fireworks, at each person's own midnight ---------- */
+{
+ const cv=$('fw'),c=cv.getContext('2d'),off=DEMO&&/[?&]now=([^&]+)/.test(location.search)?new Date(decodeURIComponent(RegExp.$1))-Date.now():0,clock=()=>Date.now()+off;
+ const HUES=[['#ffd27a','#fff3cf'],['#ff6a7a','#ffc2c9'],['#6fe0a8','#d6ffe9'],['#6cc4ff','#dcf1ff'],['#c79bff','#f0e2ff'],['#ff9f5a','#ffe6c9']];
+ let W=0,H=0,rockets=[],bits=[],raf=0,until=0,next=0,last=0;
+ const size=()=>{const d=Math.min(1.5,devicePixelRatio||1),b=$('scene').getBoundingClientRect();W=b.width;H=b.height;cv.style.height=H+'px';cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0)};
+ const launch=x=>{x=x??(Math.random()<.5?.06+Math.random()*.34:.6+Math.random()*.34)*W;const y=H*(.1+Math.random()*.3),y0=H*.68,v=-Math.sqrt(2*300*(y0-y));rockets.push({x,y:y0,px:x,py:y0,vx:(Math.random()-.5)*50,vy:v,h:HUES[Math.random()*6|0],k:Math.random()})};
+ const pop=r=>{const big=Math.min(W,1100)/1100*.45+.6,n=W<600?70:120;for(let i=0;i<n;i++){let a=Math.random()*6.283,s=(90+Math.random()*190)*big;
+   if(r.k<.25){a=i/n*6.283;s=230*big}                                   // ring
+   else if(r.k<.42){a=i/n*6.283;const q=a*5/6.283%1;s=(120+150*Math.abs(q-.5)*2)*big} // star
+   bits.push({x:r.x,y:r.y,px:r.x,py:r.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,d:.55+Math.random()*.4,c:r.h[i%5?0:1],w:r.k>.8})}
+  if(bits.length>1100)bits.splice(0,bits.length-1100)};
+ const go=t=>{const dt=Math.min(.08,(t-last)/1000);last=t;
+  c.globalCompositeOperation='destination-out';c.fillStyle='#0003';c.fillRect(0,0,W,H);c.globalCompositeOperation='lighter';c.lineCap='round';
+  if(t<until&&t>next){launch();if(Math.random()<.35)launch();next=t+350+Math.random()*650}
+  rockets=rockets.filter(r=>{r.vy+=300*dt;r.px=r.x;r.py=r.y;r.x+=r.vx*dt;r.y+=r.vy*dt;c.strokeStyle='#ffe3a6';c.lineWidth=2.4;c.globalAlpha=.9;c.beginPath();c.moveTo(r.px,r.py);c.lineTo(r.x,r.y);c.stroke();if(r.vy>-20){pop(r);return false}return true});
+  bits=bits.filter(b=>{b.l-=b.d*dt;if(b.l<=0)return false;const f=Math.pow(b.w?.3:.16,dt);b.vx*=f;b.vy=b.vy*f+(b.w?55:75)*dt;b.px=b.x;b.py=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;c.globalAlpha=Math.min(1,b.l*1.6)*(b.l<.4&&Math.random()<.4?.3:1);c.strokeStyle=b.c;c.lineWidth=1.2+b.l*1.6;c.beginPath();c.moveTo(b.px,b.py);c.lineTo(b.x,b.y+.1);c.stroke();return true});
+  c.globalAlpha=1;if(t<until||rockets.length||bits.length)raf=requestAnimationFrame(go);else{raf=0;setTimeout(()=>{if(!raf)c.clearRect(0,0,W,H)},700)}};
+ const show=s=>{if(calm)return;const t=performance.now();until=Math.max(until,t+s*1000);if(!raf){size();last=t;raf=requestAnimationFrame(go)}};
+ const banner=(txt,cls)=>{const b=$('nyb');b.hidden=!txt;{b.textContent=txt;b.className='';void b.offsetWidth;b.className=cls||''}};
+ const celebrate=(y,s)=>{banner(`Happy New Year ${y}!`,'year');setTimeout(()=>banner(''),14000);party=1;if(!calm)burst(topper.getWorldPosition(new T.Vector3()),60);show(s)};
+ $('ny').onclick=()=>{if(calm)return toast('Fireworks are off because your device is set to reduce motion.');size();for(let i=0;i<3;i++)setTimeout(()=>{launch();show(0)},i*380);show(.1)};
+ addEventListener('resize',()=>{if(raf)size()});
+ let done='',timer;
+ const tick=()=>{clearTimeout(timer);const now=clock(),n=new Date(now),jan=n.getMonth()===0&&n.getDate()<8,y=jan?n.getFullYear():n.getFullYear()+1,left=new Date(y,0,1)-n;let wait=30000;const soon=!jan&&left<=864e5;
+  document.body.classList.toggle('soon',soon||jan);
+  if(jan){$('ny').textContent=`Happy ${y}!`;const seen=done||(!DEMO&&store.get('tree-ny'));if(seen!==String(y)){if(me&&!document.hidden){done=String(y);if(!DEMO)store.set('tree-ny',done);celebrate(y,-left<36e5?90:25)}else{wait=1500;if($('nyb').className==='num')banner('')}}}
+  else if(soon){const s=Math.ceil(left/1000),p=v=>String(v).padStart(2,'0');$('ny').textContent=`${s>=3600?Math.floor(s/3600)+':':''}${p(Math.floor(s/60)%60)}:${p(s%60)} until ${y}`;if(s<=10)if($('nyb').textContent!==String(s))banner(String(s),'num');wait=(left%1000)+8}
+  else $('ny').textContent=`${Math.ceil(left/864e5)} days until ${y}`;
+  timer=setTimeout(tick,wait)};
+ tick();document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+}
+
 
 /* the snow itself: a height map you push around, which slowly fills back in */
 const field=(()=>{

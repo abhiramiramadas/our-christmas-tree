@@ -20,6 +20,7 @@ The demo has sample friends and gifts. Nothing you do there is saved.
 | 📸 **Visit the photo booth** | Take three photos with live filters and silly hats, then save the strip or hang it on the tree. |
 | 🍪 **Visit the bakery** | Ice a gingerbread cookie and hang that up too. |
 | ⛄ **Build a snowman** | Drag across the snow to roll a ball. Put one ball on another and the snowman finishes itself. |
+| 🎆 **See in the New Year** | A countdown runs to midnight on the 31st, then fireworks go off over the tree. |
 | 👋 **See your friends** | See who's here, and watch what they add appear about two seconds later. |
 
 <details>
