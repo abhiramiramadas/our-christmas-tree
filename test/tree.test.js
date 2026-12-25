@@ -44,3 +44,69 @@ test("tree style and pictures", async () => {
   assert.equal((await c("pic", { id: "photo01", data: "data:image/png;base64,AAAA" })).s, 200);
   assert.equal((await c("pic", { id: "photo02", data: "data:text/html;base64,AAAA" })).s, 400);
 });
+
+test("custom 4-digit rooms, view-only vs decorate tokens, and room isolation", async () => {
+  const c = rig();
+  const created = await c("room/create", { room: "4242" });
+  assert.equal(created.s, 200);
+  assert.equal(created.room, "4242");
+  assert.ok(created.viewToken && created.editToken);
+
+  // Wrong token is rejected
+  assert.equal((await c("sync", { room: "4242", token: "wrong" })).s, 403);
+
+  // View-only token can sync but cannot decorate
+  const viewSync = await c("sync", { room: "4242", token: created.viewToken });
+  assert.equal(viewSync.s, 200);
+  assert.equal(viewSync.canEdit, false);
+  assert.equal((await c("ornament", { room: "4242", token: created.viewToken, id: "orn001", type: "star", x: .5, y: .5, by: "A" })).s, 403);
+
+  // Edit token can decorate, and global room stays isolated
+  assert.equal((await c("ornament", { room: "4242", token: created.editToken, id: "orn001", type: "star", x: .5, y: .5, by: "A" })).s, 200);
+  assert.equal((await c("sync", { room: "4242", token: created.viewToken })).ornaments.length, 1);
+  assert.equal((await c("sync", {})).ornaments.length, 0);
+});
+
+test("ornament notes, reactions, scheduled reveal redaction, effects, and undo", async () => {
+  const c = rig();
+  await c("ornament", { id: "orn010", type: "bell", x: .4, y: .4, by: "Sam" });
+
+  // Future unlockAt redacts note server-side
+  await c("ornament/note", { id: "orn010", note: "Secret surprise!", from: "Sam", unlockAt: Date.now() + 60000 });
+  let s = await c("sync", {});
+  assert.equal(s.notes.orn010.locked, true);
+  assert.equal(s.notes.orn010.note, null);
+
+  // Past unlockAt reveals note
+  await c("ornament/note", { id: "orn010", note: "Merry Christmas!", from: "Sam", unlockAt: Date.now() - 1000 });
+  s = await c("sync", {});
+  assert.equal(s.notes.orn010.locked, false);
+  assert.equal(s.notes.orn010.note, "Merry Christmas!");
+
+  // Reactions toggle
+  await c("ornament/react", { id: "orn010", emoji: "❤️", cid: "client01" });
+  s = await c("sync", {});
+  assert.deepEqual(s.notes.orn010.reactions["❤️"], ["client01"]);
+
+  // Synced effect
+  assert.equal((await c("effect", { type: "sparkle", x: .5, y: .5, by: "Sam" })).s, 200);
+  s = await c("sync", {});
+  assert.equal(s.effects.length, 1);
+
+  // Undo reverts ornament
+  const hist = await c("history", {});
+  assert.ok(hist.history.length >= 1);
+  const undone = await c("undo", {});
+  assert.equal(undone.s, 200);
+  s = await c("sync", {});
+  assert.equal(s.ornaments[0].type, "gone");
+});
+
+test("dynamic OG preview card", async () => {
+  const store = mem();
+  const r = await handle(new Request("http://x/api/og?room=global", { method: "GET" }), { store, hostKey: "k", later() {} });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("content-type"), "image/svg+xml");
+  const svg = await r.text();
+  assert.ok(svg.includes("Our Christmas Tree"));
+});
