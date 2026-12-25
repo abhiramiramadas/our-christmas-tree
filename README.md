@@ -48,14 +48,14 @@ There's no framework and no build step. The whole page is one HTML file.
 ## Who can see what
 
 - **Gifts** are only sent to someone who joins with the name on the box, after the opening date, and with the secret word if there is one. Each new gift starts with a secret word filled in. Without one, anyone who types that name can open it.
-- The person who wrapped a gift can edit it from the same browser. The host can open every gift.
+- The person who wrapped a gift can read and edit it, but only from the browser they wrapped it in. The host can remove any gift, but the site won't show them what's inside. Whoever runs the Netlify account can reach the stored data.
 - **Everything else**, including photo strips and cookies hung on the tree, is visible to anyone with the link.
 
 ## Make your own
 
 1. Fork this repo and create a Netlify site from it.
 2. Deploy it and send your friends the link. Anyone can wrap a gift.
-3. Optional: add an environment variable called `HOST_KEY` in Netlify with a long random value, then redeploy. Opening the site once with `#host=YOUR_HOST_KEY` at the end of the address lets that browser edit or remove any gift.
+3. Optional: add an environment variable called `HOST_KEY` in Netlify with a long random value, then redeploy. Opening the site once with `#host=YOUR_HOST_KEY` at the end of the address lets that browser remove any gift.
 
 Notes and photos are stored in Netlify, never in this repo.
 
