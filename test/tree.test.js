@@ -31,6 +31,9 @@ test("gifts: anyone can wrap, only the wrapper or host edits, only the named fri
   const ok = await c("gift/open", { id: "gift01", name: " meera ", word: "mango" });
   assert.equal(ok.note, "hi"); assert.equal(ok.word, undefined); assert.equal(ok.owner, undefined);
   assert.equal((await c("gift/open", { id: "gift01", owner })).word, "Mango");
+  const h = await c("gift/open", { id: "gift01", host: "k", name: "" });
+  assert.equal(h.sealed, true); assert.equal(h.note, undefined);
+  assert.equal((await c("gift/save", { ...g, owner: "", host: "k", note: "changed" })).s, 403);
   await c("gift/save", { ...g, word: "", openAt: Date.now() + 1e6 });
   assert.ok((await c("gift/open", { id: "gift01", name: "Meera" })).wait);
   await c("gift/save", { id: "gift01", host: "k", remove: true });
