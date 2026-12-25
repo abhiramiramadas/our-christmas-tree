@@ -80,7 +80,7 @@ body{padding-bottom:86px}
   <div>
     <h1>Our Christmas Tree</h1>
     <p class="intro">One tree, all of us, wherever we are tonight. Hang something, wrap a gift, or visit the village.</p>
-    <section class="tray" aria-label="Ornaments"><h2>Ornament box</h2><div class="bits" id="bits"></div><button class="dress" type="button" data-go="style">Dress the tree</button></section>
+    <section class="tray" id="tray" aria-label="Ornaments"><div class="lid" id="lid"><button class="grip" id="grip" type="button" title="Drag to move" aria-label="Move the ornament box. Use the arrow keys."><svg viewBox="0 0 16 24" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="4" cy="19" r="2"/><circle cx="12" cy="19" r="2"/></g></svg></button><h2>Ornament box</h2><button class="shut" id="shut" type="button" aria-expanded="true" aria-controls="traybody">Shut</button></div><div class="body" id="traybody"><div class="bits" id="bits"></div><button class="dress" type="button" data-go="style">Dress the tree</button></div></section>
   </div>
   <div class="stage" id="stage" aria-label="The tree"><canvas id="tree"></canvas><span id="who" hidden></span><div class="gifts" id="gifts" aria-label="Gifts under the tree"></div></div>
   <aside class="side">
@@ -238,6 +238,18 @@ h1{font-size:33px}.intro{font-size:15px;line-height:1.3;margin-top:2px}
 .look label i{width:18px;height:18px;margin-inline-end:8px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px #0003}
 @media(max-width:700px){.inside{grid-template-columns:minmax(0,1fr);padding:14px 14px 0;gap:14px}.marquee{padding:18px 14px 10px}.printer{display:none}.printed .printer{display:block;width:180px;margin:auto;grid-row:1}.printed .front{grid-row:2}#bdone{padding-top:4px}.paper{height:400px}#lens{border-width:6px}}
 @media(prefers-reduced-motion:reduce){.bulbs i{opacity:1}}
+
+/* ---- ornament box: shut and move ---- */
+.hero>div:first-child{pointer-events:none}.tray{pointer-events:auto;position:relative;z-index:4}
+.lid{display:flex;align-items:center;gap:8px;margin:-2px 0 8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.lid h2{flex:1;margin:0!important;font-size:20px!important;white-space:nowrap}.lid{gap:4px!important}.held,.held .lid{cursor:grabbing}.held{box-shadow:inset 0 0 0 2px #4c2b17,0 0 0 2px #4c2b17,0 28px 44px #041813cc}
+.grip{width:26px;height:40px;padding:6px 5px;border:0;background:none;color:#c98f5c;cursor:inherit;touch-action:none}.grip svg{display:block;width:100%;height:100%}
+.shut{min-height:44px;padding:4px 14px;border:0;border-radius:8px;background:#7a4a2b;color:#ffe3a6;font:17px var(--serif)}.shut:hover{background:#93603a}
+.closed{padding:4px 8px;background:repeating-linear-gradient(0deg,#8a5633 0 15px,#7a4a2b 15px 17px)}.closed .lid{margin:0}.closed .body{display:none}.closed .grip{color:#ffe3a6}.closed .shut{background:#ffe3a6;color:#14372e}
+@media(max-width:940px){
+.tray{position:fixed;z-index:10;display:block}.tray .body{display:flex;gap:8px}
+.lid{position:absolute;right:10px;bottom:calc(100% + 5px);margin:0;cursor:auto}.closed .lid{margin:0}.lid h2,.grip{display:none}.shut{min-height:36px;padding:2px 14px;border-radius:9px 9px 0 0;box-shadow:0 0 0 2px #4c2b17}.shut::before{content:"";position:absolute;inset:-8px -8px 0}
+.tray.closed{padding:0;border-width:0;height:0;box-shadow:none}.closed .lid{bottom:max(8px,env(safe-area-inset-bottom))}.closed .shut{border-radius:9px;min-height:44px}
+}
 </style>
 <section class="ground"><div class="wrap">
   <div class="ghead" id="ghead"><p id="gline"></p></div>
@@ -250,6 +262,7 @@ h1{font-size:33px}.intro{font-size:15px;line-height:1.3;margin-top:2px}
     <div><dt>Move it</dt><dd>Drag it somewhere else on the tree.</dd></div>
     <div><dt>Take it off</dt><dd>Double-click it, or double-tap on a phone.</dd></div>
     <div><dt>Leave a gift</dt><dd>Press Wrap a gift. Send a box, a letter or a candy, and choose when it can be opened.</dd></div>
+    <div><dt>Move the ornament box</dt><dd>Drag it by its title, or press Shut to fold it away.</dd></div>
     <div><dt>Visit the village</dt><dd>Make a photo strip in the photo booth or ice a cookie in the bakery, then hang it on the tree.</dd></div>
     <div><dt>Open your gift</dt><dd>Find the box with your name on it at the foot of the tree and tap it.</dd></div>
     <div><dt>Build a snowman</dt><dd>Drag across the snow behind the tree to roll a ball. The further it rolls, the bigger it gets. Drop one ball on another and the snowman finishes itself.</dd></div>
@@ -392,7 +405,7 @@ const DEERPIC=`<g fill="#a5642f"><path d="M22 60q-8-4-6-14 6 2 10 8z"/><rect x="
 function settleVillage(){
  const W=innerWidth,sc=$('scene').getBoundingClientRect(),S=Math.max(W/1600,sc.height/900),yd=$('yard').getBoundingClientRect(),ux=px=>800+(px-W/2)/S,uy=px=>900-(sc.top+sc.height*.91-px)/S;
  const top=x=>yd.top+(1-Math.sqrt(Math.max(0,1-((x/W-.46)/.75)**2)))*yd.height,wide=W>940;
- const tray=wide?document.querySelector('.tray').getBoundingClientRect().right:0,panel=wide?document.querySelector('.side').getBoundingClientRect().left:W;
+ const tray=wide?$('tray').parentElement.getBoundingClientRect().right:0,panel=wide?document.querySelector('.side').getBoundingClientRect().left:W;
  for(const g of document.querySelectorAll('.bld')){const b=g.dataset.b;let k,x;
   if(wide){const roomy=ux(panel)>1300,kb=roomy?1.12:.95,kp=roomy?.9:.8,bx=Math.min(1133,ux(panel)-6-126*kb);k=b==='post'?kp:b==='booth'?kb:1;x=b==='bakery'?ux(tray)+20:b==='booth'?bx:bx-15*kb-7-120*kp}
   else{k=Math.min(1.05,Math.max(82,W*.19)/(130*S));x=b==='bakery'?ux(0)+13*k:ux(W)-130*k}
@@ -842,6 +855,21 @@ const field=(()=>{
 })();
 {const away=new IntersectionObserver(l=>document.body.classList.toggle('away',!l[0].isIntersecting),{rootMargin:'0px 0px -35% 0px'});away.observe(stage)}
 requestAnimationFrame(frame);
+
+/* ---------- the ornament box can be shut and moved; each person's own choice, kept in their browser ---------- */
+{
+ const T0=$('tray'),wide=()=>innerWidth>940;let st={x:0,y:0,shut:false};try{st={...st,...JSON.parse(store.get('tree-box')||'{}')}}catch{}
+ const keep=()=>store.set('tree-box',JSON.stringify(st));
+ const put=()=>{if(!wide()){T0.style.transform='';return}T0.style.transform='none';const b=T0.getBoundingClientRect(),low=$('yard').getBoundingClientRect().bottom;
+  st.x=Math.max(8-b.left,Math.min(innerWidth-8-b.right,st.x));st.y=Math.max(-b.top-scrollY+8,Math.min(low-b.bottom-8,st.y));T0.style.transform=`translate(${st.x}px,${st.y}px)`};
+ const close=v=>{const h=T0.offsetHeight;st.shut=v;T0.classList.toggle('closed',v);T0.style.marginBottom='';if(v&&wide())T0.style.marginBottom=h-T0.offsetHeight+'px';$('shut').textContent=!v?'Shut':wide()?'Open':'Open ornaments';$('shut').setAttribute('aria-expanded',!v);put()};
+ $('shut').onclick=()=>{close(!st.shut);keep()};
+ $('lid').onpointerdown=ev=>{if(ev.button||!wide()||ev.target.closest('.shut'))return;const sx=ev.clientX-st.x,sy=ev.clientY-st.y;$('lid').setPointerCapture(ev.pointerId);T0.classList.add('held');
+  $('lid').onpointermove=v=>{st.x=v.clientX-sx;st.y=v.clientY-sy;put()};$('lid').onpointerup=$('lid').onpointercancel=()=>{$('lid').onpointermove=null;T0.classList.remove('held');keep()}};
+ $('grip').onkeydown=e=>{const d={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];if(d){e.preventDefault();st.x+=d[0];st.y+=d[1];put();keep()}};
+ if(st.shut)close(true);else put();
+ let was=wide();addEventListener('resize',()=>{if(was!==wide()){was=wide();const c=st.shut;T0.classList.remove('closed');T0.style.marginBottom='';if(c)close(true)}put()});
+}
 
 /* ---------- live sync ---------- */
 let gifts=[],isHost=false,sig={},timer,busyAt=Date.now(),syncing=false;
