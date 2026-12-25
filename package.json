@@ -1,0 +1,3 @@
+{ "name": "our-christmas-tree", "private": true, "type": "module",
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": { "@netlify/blobs": "^10.0.0" } }
