@@ -18,15 +18,29 @@ test("simultaneous placements all survive", async () => {
   const c = rig(); await Promise.all([...Array(30)].map((_, i) => c("ornament", { id: "orn" + (100 + i), type: "bell", x: .5, y: .5, by: "A" })));
   assert.equal((await c("sync", {})).ornaments.length, 30);
 });
-test("gifts: only host saves, only owner opens, secret word", async () => {
-  const c = rig(), g = { id: "gift01", name: "Meera", note: "hi", word: "Mango" };
-  assert.equal((await c("gift/save", g)).s, 403);
-  assert.equal((await c("gift/save", { ...g, host: "k" })).s, 200);
-  const s = await c("sync", {}); assert.ok(!JSON.stringify(s).includes("Mango"));
+test("gifts: anyone can wrap, only the wrapper or host edits, only the named friend opens", async () => {
+  const c = rig(), owner = "o".repeat(20), g = { id: "gift01", name: "Meera", note: "hi", word: "Mango", from: "Sam", owner, kind: "letter", paper: 2 };
+  assert.equal((await c("gift/save", { ...g, owner: "" })).s, 400);
+  assert.equal((await c("gift/save", g)).s, 200);
+  assert.equal((await c("gift/save", { ...g, note: "hacked", owner: "x".repeat(20) })).s, 403);
+  assert.equal((await c("gift/save", { ...g, remove: true, owner: "" })).s, 403);
+  const s = await c("sync", {}); assert.ok(!/Mango|oooo/.test(JSON.stringify(s)));
+  assert.deepEqual([s.gifts[0].kind, s.gifts[0].paper, s.gifts[0].by], ["letter", 2, "Sam"]);
   assert.equal((await c("gift/open", { id: "gift01", name: "Sam" })).s, 403);
   assert.equal((await c("gift/open", { id: "gift01", name: "meera" })).needWord, true);
   const ok = await c("gift/open", { id: "gift01", name: " meera ", word: "mango" });
-  assert.equal(ok.note, "hi"); assert.equal(ok.word, undefined);
+  assert.equal(ok.note, "hi"); assert.equal(ok.word, undefined); assert.equal(ok.owner, undefined);
+  assert.equal((await c("gift/open", { id: "gift01", owner })).word, "Mango");
+  await c("gift/save", { ...g, word: "", openAt: Date.now() + 1e6 });
+  assert.ok((await c("gift/open", { id: "gift01", name: "Meera" })).wait);
   await c("gift/save", { id: "gift01", host: "k", remove: true });
   assert.equal((await c("sync", {})).gifts.length, 0);
+});
+test("tree style and pictures", async () => {
+  const c = rig();
+  assert.equal((await c("tree", { topper: "bow", look: "blush", skirt: "red" })).s, 200);
+  assert.equal((await c("tree", { topper: "x", look: "blush", skirt: "red" })).s, 400);
+  assert.equal((await c("sync", {})).tree.look, "blush");
+  assert.equal((await c("pic", { id: "photo01", data: "data:image/png;base64,AAAA" })).s, 200);
+  assert.equal((await c("pic", { id: "photo02", data: "data:text/html;base64,AAAA" })).s, 400);
 });
