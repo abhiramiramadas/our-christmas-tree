@@ -80,11 +80,12 @@ body{padding-bottom:86px}
     <p class="intro">One tree, all of us, wherever we are tonight. Hang something, or roll a snowman.</p>
     <section class="tray" aria-label="Ornaments"><h2>Ornament box</h2><div class="bits" id="bits"></div></section>
   </div>
-  <div class="stage" id="stage" aria-label="The tree"><canvas id="tree"></canvas><span id="who" hidden></span></div>
+  <div class="stage" id="stage" aria-label="The tree"><canvas id="tree"></canvas><span id="who" hidden></span><div class="gifts" id="gifts" aria-label="Gifts under the tree"></div></div>
   <aside class="side">
     <h2>Friends here</h2>
     <ul id="friends"></ul>
     <p class="latest" id="latest" aria-live="polite"></p>
+    <button class="btn" id="wrapbtn" hidden>Wrap a gift</button>
     <button class="quiet" id="rename">Change name</button>
   </aside>
 </div>
@@ -129,6 +130,13 @@ h2{color:inherit}.side h2{color:#ffe3a6}
 .btn{box-shadow:inset 0 0 0 2px #f1d9a266,0 5px 0 #7d1520;transition:translate .1s,box-shadow .1s}.btn:active{translate:0 4px;box-shadow:inset 0 0 0 2px #f1d9a266,0 1px 0 #7d1520}
 .ground{background:linear-gradient(#e2eeee,#d3e5e5);margin-top:-1px;padding:20px 24px 56px}.ground::before{display:none}
 #note{margin:14px auto 0}.latest{min-height:0}.latest:empty{display:none}
+/* gifts sit on the snow at the foot of the tree */
+.stage .gifts{position:absolute;z-index:2;left:50%;bottom:-62px;translate:-50% 0;width:max-content;max-width:min(150%,calc(100vw - 32px));padding:0;gap:4px 12px}
+.stage .gift{width:74px;pointer-events:auto}
+.stage .gift span{margin-top:0;font-size:19px;line-height:1.25;color:var(--ink)}
+.stage .gift svg{filter:drop-shadow(0 5px 4px #14372e66)}
+.stage .gift.mine svg{animation:nudge 3.5s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes nudge{0%,80%,100%{rotate:0deg}84%{rotate:-6deg}88%{rotate:5deg}92%{rotate:-3deg}}
 .hero{pointer-events:none}.hero>*{pointer-events:auto}.hero>.stage{pointer-events:none}
 /* only the tree's own shape catches the pointer, so the snow beside it can be rolled */
 #tree{pointer-events:auto;clip-path:polygon(20% 0,80% 0,82% 25%,98% 68%,100% 88%,86% 95%,60% 96%,60% 100%,40% 100%,40% 96%,14% 95%,0 88%,2% 68%,18% 25%)}
@@ -157,14 +165,13 @@ dialog{box-shadow:0 0 0 8px #b3242e,0 0 0 11px #f1d9a2,0 30px 80px #021a13cc}
 .tray{border-width:6px 0 0;border-radius:0;padding:7px 8px max(7px,env(safe-area-inset-bottom));transition:translate .3s}
 .away .tray{translate:0 110%}
 body{padding-bottom:0}.foot{padding-bottom:110px}
-.stage{width:min(100%,calc((100svh - 400px)*.8))}
-#yard{height:250px;margin-top:-125px}.ground{margin-top:-1px}
+.stage{width:min(100%,calc((100svh - 480px)*.8))}
+#yard{height:250px;margin-top:-125px}.stage .gifts{bottom:-46px;gap:2px 8px}.stage .gift{width:58px}.stage .gift span{font-size:17px}.ground{margin-top:-1px}
 }
+@media(max-width:560px){.side h2{display:none}.side{gap:0 8px}.intro{font-size:16px;line-height:1.35}.stage{margin-top:-14px}}
 </style>
 <section class="ground"><div class="wrap">
-  <div class="gifts" id="gifts"></div>
-  <div class="ghead"><h2>Gifts under the tree</h2><p id="gline"></p>
-  <button class="btn" id="wrapbtn" hidden style="margin-top:16px">Wrap a gift</button></div>
+  <div class="ghead" id="ghead"><p id="gline"></p></div>
 </div></section>
 <footer class="foot"><div id="knit" aria-hidden="true"></div><div class="wrap">
   <section class="how"><h2>How to use</h2><dl>
@@ -173,7 +180,7 @@ body{padding-bottom:0}.foot{padding-bottom:110px}
     <div><dt>See who hung it</dt><dd>Hover over an ornament, or tap it on a phone.</dd></div>
     <div><dt>Move it</dt><dd>Drag it somewhere else on the tree.</dd></div>
     <div><dt>Take it off</dt><dd>Double-click it, or double-tap on a phone.</dd></div>
-    <div><dt>Open your gift</dt><dd>Find the box with your name on it and tap it.</dd></div>
+    <div><dt>Open your gift</dt><dd>Find the box with your name on it at the foot of the tree and tap it.</dd></div>
     <div><dt>Build a snowman</dt><dd>Drag across the snow behind the tree to roll a ball. The further it rolls, the bigger it gets. Drop one ball on another and the snowman finishes itself.</dd></div>
     <div><dt>Change the lights</dt><dd>Tap the star on top. The bells ring too.</dd></div>
   </dl></section>
@@ -606,7 +613,7 @@ function drawGifts(){
  const k=JSON.stringify([gifts,me,isHost]);if(k===sig.g)return;sig.g=k;
  gifts.sort((a,b)=>a.id<b.id?-1:1);
  $('gifts').replaceChildren(...gifts.map((g,i)=>{const b=document.createElement('button');b.type='button';b.className='gift'+(mine(g)?' mine':'');b.innerHTML=box(i)+'<span></span>';b.lastChild.textContent=g.name;b.setAttribute('aria-label',`Gift for ${g.name}`);b.onclick=()=>openGift(g,b);return b}));
- $('gline').textContent=!gifts.length?'Nothing wrapped yet. Check back soon.':gifts.some(mine)?"There's one with your name on it.":'Tap the box with your name to open it.';
+ $('gline').textContent=!gifts.length?(isHost?'Nothing under the tree yet. Use the Wrap a gift button to add one.':'Nothing wrapped yet. Check back soon.'):gifts.some(mine)?"There's one with your name on it.":'Tap the box with your name to open it.';
  $('wrapbtn').hidden=!isHost;
  $('chips').replaceChildren(...gifts.map(g=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=g.name;b.onclick=()=>{$('jname').value=g.name;$('jform').requestSubmit()};return b}));
 }
@@ -639,7 +646,7 @@ const ask=()=>{$('jname').value=me;if(!$('join').open)$('join').showModal()};
 $('jform').onsubmit=e=>{e.preventDefault();const n=$('jname').value.replace(/\s+/g,' ').trim();if(!n)return;me=n;store.set('tree-name',n);$('join').close();sync()};
 $('rename').onclick=ask;
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
-if(DEMO){const p=document.createElement('p');p.id='note';p.textContent='Preview with sample friends and gifts. Nothing here is shared yet.';$('gifts').before(p)}
+if(DEMO){const p=document.createElement('p');p.id='note';p.textContent='Preview with sample friends and gifts. Nothing here is shared yet.';$('ghead').after(p)}
 sync();if(!me)ask();
 }
 </script>

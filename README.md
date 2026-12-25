@@ -1,33 +1,72 @@
-# Our Christmas Tree
+# 🎄 Our Christmas Tree
 
-A shared Christmas tree for friends who live far apart. Everyone opens the same link and decorates one tree together.
+**One tree, decorated together, from wherever you are.**
 
-**Live:** https://our-christmas-tree-abhi.netlify.app
+A shared Christmas tree for friends who live far apart. Everyone opens the same link, types their name and starts decorating. No sign-up needed.
+
+### [Open the tree →](https://our-christmas-tree-abhi.netlify.app)
+
+![The tree on a snowy hill, with an ornament box on the left, gifts at its foot and a snowman beside it](docs/desktop.jpg)
 
 ## What you can do
 
-- Spin a 3D tree and hang ornaments anywhere on it. Hover over one to see who hung it.
-- Roll the snow on the hill into snowballs. Put one on another and the snowman finishes itself.
-- See who else is on the page. Friends' changes show up in about two seconds.
-- Open the gift with your name on it: a photo and a handwritten-style note.
-- Tap the star to change the lights, or a bell to ring it.
+| | |
+|---|---|
+| 🎁 **Open your gift** | Find the box with your name at the foot of the tree. There's a photo and a handwritten-style note inside. |
+| 🔔 **Hang ornaments** | Drag one from the box onto the tree. Spin the tree to decorate all the way round. |
+| ⛄ **Build a snowman** | Drag across the snow to roll a ball. Put one ball on another and the snowman finishes itself. |
+| 👋 **See your friends** | See who's here, and watch what they add appear about two seconds later. |
+| ⭐ **Play around** | Tap the star to change the lights. Tap a bell to ring it. Hover over anything to see who made it. |
 
-## How it works
+<details>
+<summary><b>On a phone</b></summary>
+<br>
+<img src="docs/phone.jpg" width="280" alt="The tree on a phone, with the ornament tray along the bottom">
+</details>
 
-- `public/index.html` is the whole site. The tree is drawn with three.js, and the snow is a small height map on a canvas.
-- `netlify/edge-functions/api.js` and `lib/tree.js` are the backend. Everything is saved in Netlify Blobs, so there is no database to set up.
-- Each change is saved under a new key with a version number, so two friends saving at once never overwrite each other.
-- The page asks for changes every 1.8 seconds, slows down when nobody is active, and stops when the tab is hidden.
+## Built with
 
-## Wrapping gifts
+- **[three.js](https://threejs.org)** for the 3D tree, ornaments and lights
+- **Canvas** for the falling snow and the snow you can push around
+- **Netlify Edge Functions** for the backend
+- **Netlify Blobs** for storage, so there's no database to set up
 
-Set a `HOST_KEY` environment variable in Netlify, then open the site once with `#host=YOUR_KEY` on the end of the link. That browser gets a "Wrap a gift" button. Gift notes and photos are never part of this repo.
+There's no framework and no build step. The whole page is one HTML file.
 
-## Run it locally
+## How the live sync works
+
+1. Hanging, moving or removing something saves it under a new key with a version number.
+2. The newest version of each item wins, so two friends adding things at once never erase each other's work.
+3. Every open page asks for changes about every 2 seconds. It slows down when nobody is active and stops when the tab is hidden.
+
+## Make your own
+
+1. Fork this repo and create a Netlify site from it.
+2. In Netlify, add an environment variable called `HOST_KEY` with a long random value. Keep it private.
+3. Deploy, then open your site once with `#host=YOUR_HOST_KEY` at the end of the address. That browser now shows a **Wrap a gift** button.
+4. Wrap a gift for each friend and send them the normal link.
+
+A gift opens for anyone who joins with the name on the box, so add a secret word to anything personal. Notes and photos are stored in Netlify, never in this repo.
+
+## Run it on your computer
+
+You need Node.js 22 or newer.
 
 ```sh
-npm test              # backend tests
-node test/serve.js    # http://localhost:8787, host key "test"
+git clone https://github.com/abhiramiramadas/our-christmas-tree.git
+cd our-christmas-tree
+node test/serve.js
 ```
 
-Deploy with the Netlify CLI, or connect the repo to a Netlify site.
+Open http://localhost:8787, or http://localhost:8787/#host=test to wrap gifts. Anything you add is cleared when you stop it. Run the backend tests with `npm test`.
+
+## What's where
+
+```
+public/index.html              the page: tree, snow, gifts
+lib/tree.js                    backend logic
+netlify/edge-functions/api.js  connects the backend to Netlify
+test/                          tests and the local server
+```
+
+Made by [Abhirami Ramadas](https://github.com/abhiramiramadas), Christmas 2026.
