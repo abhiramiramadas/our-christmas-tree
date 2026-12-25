@@ -84,3 +84,22 @@ test/                          tests and the local server
 Inspired by all the cosy little Christmas websites people shared in December 2026.
 
 Made by [Abhirami Ramadas](https://github.com/abhiramiramadas), Christmas 2026.
+
+## Architecture & New Features
+
+- **Modular Frontend**:
+  - `public/index.html` — HTML shell and modals
+  - `public/styles/main.css` — Stylesheets
+  - `public/js/state.js` — Room/token state and `/api/*` client
+  - `public/js/effects.js` — Synced sparkle/snow bursts and PNG snapshot export
+  - `public/js/features.js` — Custom 4-digit rooms, ornament notes/reactions/reveals, undo, and snapshot UI
+  - `public/js/app.js` — 3D tree, ornaments, gifts, and live sync
+- **Custom 4-Digit Rooms & Access Modes**:
+  - Global tree (`global`, default) or private 4-digit rooms (`?room=1234&token=...`).
+  - Separate **decorate** (`editToken`) and **view-only** (`viewToken`) links enforced server-side in `lib/tree.js` / `netlify/edge-functions/api.js`.
+- **Ornament Notes, Reactions & Scheduled Reveals**:
+  - Attach short notes, "from" tags, emoji reactions, and optional `unlockAt` timestamps; locked notes are redacted server-side until unlocked.
+- **Snapshots, OG Cards, Undo & Rate Limiting**:
+  - `GET /api/og?room=...` serves dynamic SVG Open Graph preview cards.
+  - `POST /api/undo` reverts recent ornament changes from the rolling 20-entry room history.
+  - Sliding-window IP rate limiting is enforced in `lib/tree.js` / `netlify/edge-functions/api.js`.

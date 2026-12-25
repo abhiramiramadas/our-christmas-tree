@@ -90,7 +90,8 @@ body{padding-bottom:86px}
     <button id="ny" type="button" title="Tap for fireworks"></button>
     <p class="latest" id="latest" aria-live="polite"></p>
     <button class="btn" id="wrapbtn">Wrap a gift</button>
-    <button class="quiet" id="rename">Change name</button>
+    <p id="room-status" style="margin:8px 0 0;font-size:12px;opacity:.85">Global tree</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="quiet" id="rename">Change name</button><button class="quiet" id="switchroom" type="button">Room / Group</button></div>
   </aside>
 </div>
 <div id="yard" aria-label="Snowy hill"><canvas id="field" aria-hidden="true"></canvas><p id="hint">Drag across the snow to roll a ball. Put one ball on another and you get a snowman.</p><button id="addball" type="button">Add a snowball</button></div>
@@ -356,6 +357,23 @@ dialog input[type=file]{width:100%;margin-top:6px}
 <dialog id="look" aria-label="Picture"><img id="limg" alt=""><p id="lby"></p><button class="quiet" data-close>Close</button></dialog>
 <div id="toast" role="status" hidden><span id="tmsg"></span><button class="quiet" id="undo">Undo</button></div>
 
+<dialog id="roomd">
+  <h2>Choose a tree</h2>
+  <p class="hint">Join the public global tree, or create/join a private 4-digit room.</p>
+  <div class="row" style="margin:12px 0">
+    <button class="btn" type="button" id="rd-global">Global tree</button>
+    <button class="btn" type="button" id="rd-create">New 4-digit room</button>
+  </div>
+  <form id="rd-form" method="dialog">
+    <label>Join 4-digit room<input name="code" maxlength="4" pattern="\d{4}" placeholder="1234" required></label>
+    <label>Passcode (optional)<input name="pass" placeholder="Decorate or view-only passcode"></label>
+    <div class="row"><button class="btn" type="submit">Join room</button><button class="quiet" type="button" id="rd-close">Cancel</button></div>
+  </form>
+  <div id="rd-links" hidden style="margin-top:12px;font-size:13px">
+    <p id="rd-created" style="margin:0 0 6px;font-weight:700"></p>
+    <div class="row"><button class="quiet" type="button" id="rd-copy-edit">Copy decorate link</button><button class="quiet" type="button" id="rd-copy-view">Copy view-only link</button></div>
+  </div>
+</dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -438,6 +456,16 @@ let hostKey=store.get('tree-host')||'';
 {const m=/^#host=(.+)$/.exec(location.hash);if(m){hostKey=decodeURIComponent(m[1]);store.set('tree-host',hostKey);history.replaceState(null,'',location.pathname)}}
 let me=store.get('tree-name')||'',cid=uid();
 const demo={o:[['star',.5,.27,'Meera'],['santa',.4,.42,'Sam'],['bauble',.6,.46,'Meera'],['horse',.3,.62,'Dev'],['cane',.52,.6,'Sam'],['bell',.7,.67,'Dev'],['stocking',.42,.76,'Meera'],['mitten',.62,.79,'Sam']].map((a,i)=>({id:'sample'+i,type:a[0],x:(a[1]*1.6+i*.31+.05)%1,y:a[2],by:a[3],ver:1})).concat([['man36',.8,.62],['ball40',.17,.7],['ball27',.29,.86]].map((a,i)=>({id:'snow'+(10+i),type:a[0],x:a[1],y:a[2],by:'Sam',ver:1}))),g:[['Meera',0,'letter'],['Sam',1,'box'],['Dev',0,'candy'],['Abhi',0,'box']].map((a,i)=>({kind:a[2],paper:[0,1,2,4][i],game:i===3,id:'sample'+i,name:a[0],word:a[1]?'cocoa':'',note:`Dear ${a[0]},\n\nThis is a sample note. Yours goes here, in this handwriting, with a photo above it.\n\nMerry Christmas!`,from:'your friend',photo:''}))};
+let room=/^\d{4}$/.test(new URLSearchParams(location.search).get('room')||'')?new URLSearchParams(location.search).get('room'):'global';
+let roomToken=new URLSearchParams(location.search).get('token')||store.get('tree-token-'+room)||'';
+function setRoom(r,t=''){
+ room=r;roomToken=t;if(t)store.set('tree-token-'+r,t);
+ const u=new URL(location.href);
+ if(r==='global'){u.searchParams.delete('room');u.searchParams.delete('token');}
+ else{u.searchParams.set('room',r);if(t)u.searchParams.set('token',t);else u.searchParams.delete('token');}
+ history.replaceState(null,'',u.toString());
+ $('room-status').textContent=r==='global'?'Global tree':'Room '+r;
+}
 async function api(path,body){
  if(DEMO){
   if(path==='sync')return{ornaments:demo.o,friends:[{id:cid,name:me},{id:'a',name:'Meera'},{id:'b',name:'Sam'}].filter(f=>f.name),gifts:demo.g.map(g=>({id:g.id,name:g.name,locked:!!g.word,kind:g.kind,paper:g.paper,openAt:g.openAt||0,by:g.from})),host:false};
@@ -447,7 +475,8 @@ async function api(path,body){
   if(path==='gift/open'){if(body.owner&&body.owner===g.owner)return g;if(g.name.toLowerCase()!==body.name.toLowerCase())return{error:`This one is for ${g.name}. No peeking!`};if(g.openAt>Date.now())return{wait:g.openAt};if(g.word&&g.word.toLowerCase()!==(body.word||'').toLowerCase())return{needWord:true,error:body.word?"That's not the secret word. The sample word is cocoa.":''};return g}
   if(body.remove)demo.g=demo.g.filter(e=>e!==g);else g?Object.assign(g,body):demo.g.push(body);return{ok:true};
  }
- const r=await fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ const payload=path==='room/create'?body:{...body,room,token:roomToken||undefined};
+ const r=await fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
  const d=await r.json();d.status=r.status;return d;
 }
 
@@ -982,6 +1011,15 @@ const fill=(g,kind)=>{$('gsave').disabled=false;cur=g?.id||uid();curFrom=g?.from
 const list=()=>{const l=gifts.filter(g=>isHost||owned[g.id]);$('wrapped').replaceChildren(...(l.length?[null,...l]:[]).map(g=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=!g?'New gift':owned[g.id]?`Edit ${g.name}'s`:`${g.name}'s${g.by&&g.by!=='-'?', from '+g.by:''}`;b.onclick=async()=>{if(!g)return fill();try{const r=await api('gift/open',{id:g.id,host:hostKey||undefined,owner:owned[g.id],name:''});if(r.sealed){fill();cur=g.id;$('gname').value=g.name;$('gword').value='';$('gdel').hidden=false;$('gsave').disabled=true;$('gerr').textContent="You can't read or change this one, only take it away."}else r.error?$('gerr').textContent=r.error:fill({...r,id:g.id})}catch{$('gerr').textContent="That gift didn't load. Try again."}};return b}))};
 const openWrap=kind=>{if(!me)return ask();fill(null,kind);list();$('people').replaceChildren(...[...new Set([...document.querySelectorAll('#friends li')].map(l=>l.dataset.n).concat([...orn.values()].map(e=>e.by)).filter(n=>n&&n!==me))].slice(0,30).map(n=>{const o=document.createElement('option');o.value=n;return o}));$('wrapd').showModal()};
 $('wrapbtn').onclick=()=>openWrap('box');
+$('switchroom').onclick=()=>$('roomd').showModal();
+$('rd-close').onclick=()=>{try{sessionStorage.setItem('tree-room-chosen','1')}catch{}$('roomd').close()};
+$('rd-global').onclick=()=>{try{sessionStorage.setItem('tree-room-chosen','1')}catch{}setRoom('global','');$('rd-links').hidden=true;$('roomd').close();sync()};
+$('rd-create').onclick=async()=>{try{const res=await api('room/create',{});setRoom(res.room,res.editToken);$('rd-created').textContent='Created Room '+res.room;$('rd-links').hidden=false;$('rd-links').dataset.edit=location.origin+location.pathname+'?room='+res.room+'&token='+res.editToken;$('rd-links').dataset.view=location.origin+location.pathname+'?room='+res.room+'&token='+res.viewToken;try{sessionStorage.setItem('tree-room-chosen','1')}catch{}sync()}catch(e){alert(e.message)}};
+$('rd-copy-edit').onclick=()=>navigator.clipboard?.writeText($('rd-links').dataset.edit||location.href);
+$('rd-copy-view').onclick=()=>navigator.clipboard?.writeText($('rd-links').dataset.view||location.href);
+$('rd-form').onsubmit=e=>{e.preventDefault();const code=e.target.code.value.trim(),pass=e.target.pass.value.trim();if(!/^\d{4}$/.test(code))return;try{sessionStorage.setItem('tree-room-chosen','1')}catch{}setRoom(code,pass);$('rd-links').hidden=true;$('roomd').close();sync()};
+$('room-status').textContent=room==='global'?'Global tree':'Room '+room;
+if(room==='global'&&!new URLSearchParams(location.search).has('room')){try{if(!sessionStorage.getItem('tree-room-chosen'))$('roomd').showModal()}catch{}}
 {const P=$('papers');P.append(...PAPER.map(([a,b],i)=>{const l=document.createElement('label');l.style.setProperty('--c',`repeating-linear-gradient(45deg,${a} 0 9px,${b} 9px 12px)`);l.innerHTML=`<input type="radio" name="gpaper" value="${i}" aria-label="Paper ${i+1}">`;return l}))}
 $('gphoto').onchange=async()=>{const f=$('gphoto').files[0];if(!f)return;$('gerr').textContent='';$('gsave').disabled=true;
  try{const im=await createImageBitmap(f,{imageOrientation:'from-image'}),s=Math.min(1,1100/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.82);$('gphs').textContent='Attached'}
