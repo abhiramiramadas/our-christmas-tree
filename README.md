@@ -17,7 +17,7 @@ The demo has sample friends and gifts. Nothing you do there is saved.
 | 🎁 **Leave a gift** | Wrap a box, a letter or a candy for a friend, with a note, a photo and a secret word. Choose when it can be opened, or make them play Reindeer Run first. |
 | 🔔 **Hang ornaments** | Drag one from the box onto the tree. Spin the tree to decorate all the way round. |
 | 🎄 **Dress the tree** | Pick a topper, a colour and a tree skirt. Everyone sees the same tree. |
-| 📸 **Visit the photo booth** | Take three photos in silly hats, then save the strip or hang it on the tree. |
+| 📸 **Visit the photo booth** | Take three photos with live filters and silly hats, then save the strip or hang it on the tree. |
 | 🍪 **Visit the bakery** | Ice a gingerbread cookie and hang that up too. |
 | ⛄ **Build a snowman** | Drag across the snow to roll a ball. Put one ball on another and the snowman finishes itself. |
 | 👋 **See your friends** | See who's here, and watch what they add appear about two seconds later. |
